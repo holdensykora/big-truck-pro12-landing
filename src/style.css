@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sunflower: #F5B81C;
+  --color-workshop: #2468B0;
+  --color-charcoal: #33383D;
+  --color-warmwhite: #F1EEE6;
+  --color-signal: #F26A1B;
+  --color-leaf: #35A557;
+
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F1EEE6;
+    color: #33383D;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Subtle workshop blueprint dot pattern */
+.workshop-grid {
+  background-image: radial-gradient(rgba(51, 56, 61, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Tactile chunk button feel matching real hardware */
+.btn-tactile {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease, background-color 140ms ease;
+}
+.btn-tactile:active {
+  transform: translateY(2px);
+}
+
+/* Subtle pulsing ring for interactive hero hotspots */
+@keyframes hotspot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(242, 106, 27, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(242, 106, 27, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 106, 27, 0);
+  }
+}
+
+.hotspot-pin {
+  animation: hotspot-pulse 2.4s infinite;
+}
+
+.hotspot-pin[data-active="true"] {
+  animation: none;
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+/* Hide horizontal scrollbar on stepper while keeping touch swipe smooth */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Fullscreen fallback for iOS Safari / Meta in-app browsers */
+.game-expanded-fallback {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 80 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
