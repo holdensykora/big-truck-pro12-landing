@@ -149,6 +149,7 @@ function buildPageHtml() {
 
                 <a
                   href="#game-section"
+                  data-scroll-and-play
                   class="btn-tactile inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#33383D]/20 bg-white px-5 py-3.5 font-display text-base font-semibold text-[#33383D] shadow-[0_4px_0_rgba(51,56,61,0.1)] hover:border-[#2468B0] hover:text-[#2468B0] sm:w-auto"
                 >
                   <span>Play the 3D Truck Game</span>
@@ -462,7 +463,7 @@ function buildPageHtml() {
           <!-- Lazy Click-to-Load 3D Game Container -->
           <div
             id="game-stage"
-            class="relative mt-6 aspect-[4/3] w-full overflow-hidden rounded-3xl border-2 border-white/15 bg-[#1e2226] shadow-2xl sm:aspect-[16/9]"
+            class="relative mt-6 min-h-[480px] aspect-[4/5] w-full overflow-hidden rounded-3xl border-2 border-white/15 bg-[#1e2226] shadow-2xl sm:min-h-[540px] sm:aspect-[16/9]"
           >
             <!-- Click-to-Play Facade (keeps initial mobile page paint < 1.5s) -->
             <div id="game-facade" class="relative flex h-full w-full items-center justify-center overflow-hidden">
@@ -1347,6 +1348,11 @@ function bindEvents() {
     }
 
     if (e.target.closest('#start-game-btn')) {
+      mountGameIframe();
+      return;
+    }
+
+    if (e.target.closest('[data-scroll-and-play]')) {
       mountGameIframe();
       return;
     }

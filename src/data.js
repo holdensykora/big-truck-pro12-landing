@@ -4,7 +4,7 @@
  */
 
 export const WEBHOOK_URL = ''; // Set Formspree, Make/Zapier, or Google Apps Script URL here
-export const GAME_EMBED_URL = 'https://holdensykora.github.io/big-truck-pro12/?embed=true';
+export const GAME_EMBED_URL = './game/index.html?embed=true';
 
 /**
  * 6 interactive numbered hotspots calibrated to public/assets/hero.jpg (1:1 square render)

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>BIG TRUCK — Pro 12: 3D Workshop &amp; Construction Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bt-yellow: #F5B81C;
+      --bt-blue: #2468B0;
+      --bt-charcoal: #33383D;
+      --bt-orange: #F26A1B;
+      --bt-green: #35A557;
+      --bt-white: #F1EEE6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .font-fredoka { font-family: 'Fredoka', sans-serif; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.4); border-radius: 99px; }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .hud-pill:hover { border-color: rgba(245, 184, 28, 0.6); }
+    .hud-pill:active { transform: scale(0.97); }
+
+    .hud-drawer {
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .game-btn {
+      background: linear-gradient(180deg, rgba(51,65,85,0.92) 0%, rgba(15,23,42,0.95) 100%);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.45), 0 8px 16px rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
+    }
+    .game-btn:active, .game-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .game-btn-yellow { background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #0f172a; border-color: #fde68a; }
+    .game-btn-blue   { background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%); color: #ffffff; border-color: #93c5fd; }
+    .game-btn-orange { background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%); color: #ffffff; border-color: #fed7aa; }
+    .game-btn-red    { background: linear-gradient(180deg, #f87171 0%, #dc2626 100%); color: #ffffff; border-color: #fecaca; }
+
+    @keyframes toastSlide {
+      0% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-anim { animation: toastSlide 0.22s ease-out forwards; }
+
+    .part-card { transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease; }
+    .part-card:hover { transform: translateY(-2px); }
+
+    canvas { display: block; outline: none; }
+
+    /* ==================== DUAL-PROFILE ENGINE (DESKTOP vs MOBILE) ==================== */
+    .mobile-only-ui { display: none !important; }
+    html[data-device-profile="mobile"] .desktop-only-ui { display: none !important; }
+    html[data-device-profile="mobile"] .mobile-only-ui { display: flex !important; }
+    html[data-device-profile="mobile"] .mobile-only-block { display: block !important; }
+    .mobile-only-block { display: none !important; }
+
+    /* Mobile Rotate/Fullscreen nudge: strictly Portrait only, auto-hides on Landscape */
+    html[data-device-profile="mobile"][data-orientation="landscape"] #mobileRotateNudge {
+      display: none !important;
+    }
+
+    /* Ultra-slim top bar in Mobile Landscape (90%+ pure 3D viewport) */
+    html[data-device-profile="mobile"][data-orientation="landscape"] #mobileTopBar {
+      height: 2.5rem !important;
+      padding-top: 0.15rem !important;
+      padding-bottom: 0.15rem !important;
+    }
+
+    /* Safe-area ergonomics for notched phones & Dynamic Islands */
+    .safe-top-bar {
+      padding-left: max(0.5rem, env(safe-area-inset-left));
+      padding-right: max(0.5rem, env(safe-area-inset-right));
+      padding-top: max(0.25rem, env(safe-area-inset-top));
+    }
+    .safe-bottom-right {
+      right: max(0.75rem, env(safe-area-inset-right));
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .safe-bottom-left {
+      left: max(0.5rem, env(safe-area-inset-left));
+      bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* Mobile-positioned shared drawers (Contracts, Worlds, Map) */
+    html[data-device-profile="mobile"] #drawerContract,
+    html[data-device-profile="mobile"] #drawerWorlds,
+    html[data-device-profile="mobile"] #drawerMap {
+      position: fixed !important;
+      top: 3.15rem !important;
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      max-width: calc(100vw - 16px) !important;
+      max-height: calc(100vh - 4.5rem) !important;
+      z-index: 45 !important;
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-By2tQKIU.js"></script>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950">
+
+  <!-- ==================== MOBILE ULTRA-SLIM 3-PILL TOP BAR (MOBILE PROFILE ONLY) ==================== -->
+  <header id="mobileTopBar" class="mobile-only-ui safe-top-bar z-30 h-11 items-center justify-between gap-1.5 px-2 py-1 bg-slate-900/92 border-b border-slate-700/80 shadow-lg shrink-0">
+    <!-- 1. Bankroll Pill -->
+    <button onclick="openGarageModal()" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 font-mono-tech font-bold text-xs shrink-0 active:scale-95 transition" title="Open Upgrade Garage">
+      <i class="fa-solid fa-sack-dollar text-amber-400"></i>
+      <span id="mobileCashValue">$1,500</span>
+    </button>
+
+    <!-- 2. Active Quest Pill (tap to expand contracts drawer) -->
+    <button id="mobileQuestPill" onclick="toggleHudDrawer('drawerContract')" class="flex-1 min-w-0 max-w-[58%] flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800/90 border border-amber-400/40 text-white font-bold text-[11px] truncate active:scale-95 transition">
+      <i class="fa-solid fa-clipboard-check text-amber-400 shrink-0"></i>
+      <span id="mobileQuestLabel" class="truncate">1. Highway 114 · 0%</span>
+      <span id="mobileQuestDist" class="font-mono-tech text-emerald-300 text-[10px] shrink-0">0m</span>
+    </button>
+
+    <!-- 3. Menu / Upgrades Icon -->
+    <button id="btnMobileMenu" onclick="toggleHudDrawer('drawerMobileMenu')" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 shadow active:scale-95 transition" title="Menu &amp; Upgrades">
+      <i class="fa-solid fa-bars"></i>
+      <span id="mobileWorldBadge" class="font-mono-tech text-[10px]">W1</span>
+    </button>
+  </header>
+
+  <!-- Mobile Slide-Down Menu Drawer (Garage, Worlds, Build/Drive, Map, Audio, Co-Op) -->
+  <div id="drawerMobileMenu" class="hidden fixed top-12 right-2 z-50 w-64 max-w-[calc(100vw-16px)] max-h-[80vh] overflow-y-auto hud-drawer rounded-2xl p-2.5 space-y-2 text-xs">
+    <div class="flex items-center justify-between px-1">
+      <span class="font-fredoka text-sm text-amber-400">BIG TRUCK Menu</span>
+      <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="grid grid-cols-2 gap-1.5">
+      <button onclick="closeAllHudDrawers(); openGarageModal();" class="px-2.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-gears"></i>Garage</button>
+      <button onclick="toggleHudDrawer('drawerWorlds')" class="px-2.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-earth-americas"></i>Worlds</button>
+      <button onclick="closeAllHudDrawers(); setGameMode('build');" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-wrench text-emerald-400"></i>Workbench</button>
+      <button onclick="closeAllHudDrawers(); setGameMode('drive');" class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-truck-monster text-amber-400"></i>Drive</button>
+    </div>
+    <div class="grid grid-cols-2 gap-1.5">
+      <button onclick="toggleHudDrawer('drawerMap')" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-map-location-dot"></i>Toggle Map</button>
+      <button onclick="closeAllHudDrawers(); teleportToObjective();" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-location-arrow"></i>GPS Jump</button>
+      <button onclick="toggleGpsArrow()" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-compass text-emerald-400"></i>3D Arrow</button>
+      <button onclick="cycleCameraView()" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-video text-sky-400"></i>Camera</button>
+      <button onclick="cycleTimeOfDay()" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-sun"></i>Sky Cycle</button>
+      <button onclick="closeAllHudDrawers(); openCoopModal();" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-emerald-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-users"></i>Co-Op</button>
+      <button onclick="toggleSound()" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-volume-high"></i>Sound</button>
+      <button onclick="toggleMusic()" class="px-2 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-music"></i>Music</button>
+    </div>
+  </div>
+
+  <!-- ==================== DESKTOP TOP HEADER BAR (UNMODIFIED FULL EXPERIENCE) ==================== -->
+  <header id="desktopHeader" class="desktop-only-ui z-30 flex items-center justify-between gap-1.5 px-2 sm:px-4 py-1.5 bg-slate-900/95 border-b border-slate-700/80 shadow-lg shrink-0">
+    <!-- BIG TRUCK Brand Emblem (Singular, Zero Trademark Symbol) -->
+    <div class="hidden sm:flex items-center gap-2 min-w-0">
+      <svg class="hidden sm:block w-12 h-8 shrink-0 drop-shadow" viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 18 H62 L66 44 H14 Z" fill="#2468B0" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"></path>
+        <line x1="25" y1="22" x2="25" y2="40" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"></line>
+        <line x1="40" y1="22" x2="40" y2="40" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"></line>
+        <line x1="53" y1="22" x2="53" y2="40" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"></line>
+        <path d="M65 14 H90 L98 30 H108 V46 H65 Z" fill="#F5B81C" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"></path>
+        <path d="M72 20 H87 L92 31 H72 Z" fill="#1E293B"></path>
+        <circle cx="79" cy="14" r="4" fill="#35A557" stroke="#0F172A" stroke-width="1.5"></circle>
+        <rect x="10" y="44" width="98" height="10" rx="3" fill="#33383D" stroke="#0F172A" stroke-width="2.5"></rect>
+        <path d="M107 34 Q117 44 114 56 L104 54 Z" fill="#33383D" stroke="#0F172A" stroke-width="2.5"></path>
+        <circle cx="107" cy="46" r="3" fill="#35A557"></circle>
+        <circle cx="32" cy="56" r="14" fill="#232528" stroke="#0F172A" stroke-width="2.5"></circle>
+        <circle cx="32" cy="56" r="8" fill="#F1EEE6"></circle>
+        <circle cx="32" cy="56" r="5" fill="#F26A1B"></circle>
+        <circle cx="88" cy="56" r="14" fill="#232528" stroke="#0F172A" stroke-width="2.5"></circle>
+        <circle cx="88" cy="56" r="8" fill="#F1EEE6"></circle>
+        <circle cx="88" cy="56" r="5" fill="#F26A1B"></circle>
+      </svg>
+
+      <div class="leading-tight truncate">
+        <div class="flex items-center gap-1">
+          <span class="font-fredoka font-bold text-sm sm:text-xl tracking-wide text-amber-400">BIG</span>
+          <span class="font-fredoka font-bold text-sm sm:text-xl tracking-wide text-white inline-flex items-center">
+            <svg class="w-3.5 h-4 sm:w-5 sm:h-6 -mr-0.5 inline-block" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="3" width="20" height="6" rx="3" fill="#F26A1B"></rect>
+              <circle cx="5" cy="6" r="1.5" fill="#0F172A"></circle>
+              <circle cx="19" cy="6" r="1.5" fill="#0F172A"></circle>
+              <rect x="9" y="9" width="6" height="16" rx="2.5" fill="#35A557"></rect>
+              <rect x="10.5" y="11" width="3" height="5" rx="1" fill="#86EFAC"></rect>
+            </svg>RUCK
+          </span>
+          <span id="headerWorldBadge" class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">W1: Horizon Valley</span>
+        </div>
+        <div class="hidden sm:block text-[10px] text-slate-400 font-medium truncate">Pro 12 · Take it apart. Build it back.</div>
+      </div>
+    </div>
+
+    <!-- Center: Mode Switcher + 7-World Picker -->
+    <div class="flex items-center gap-1 sm:gap-2">
+      <div class="flex items-center bg-slate-800 p-0.5 rounded-xl border border-slate-700">
+        <button id="btnModeBuild" onclick="setGameMode('build')" class="px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition text-slate-300 hover:text-white">
+          <i class="fa-solid fa-wrench mr-1"></i><span class="hidden sm:inline">1. </span>Build
+        </button>
+        <button id="btnModeDrive" onclick="setGameMode('drive')" class="px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition bg-amber-400 text-slate-950 shadow">
+          <i class="fa-solid fa-truck-monster mr-1"></i><span class="hidden sm:inline">2. </span>Drive
+        </button>
+      </div>
+
+      <!-- 7-World Dropdown Pill -->
+      <div class="relative">
+        <button onclick="toggleHudDrawer('drawerWorlds')" class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] sm:text-xs transition" title="Switch Campaign World (W1–W7)">
+          <i class="fa-solid fa-earth-americas"></i>
+          <span id="btnWorldPickerLabel">W1</span>
+          <i class="fa-solid fa-chevron-down text-[9px]"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Bankroll, Garage, Co-Op, Cam, Sound -->
+    <div class="flex items-center gap-1 sm:gap-1.5">
+      <button onclick="openGarageModal()" class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono-tech font-bold text-[11px] sm:text-sm hover:bg-emerald-500/25 transition" title="Open Upgrade Garage">
+        <i class="fa-solid fa-sack-dollar text-amber-400"></i>
+        <span id="hudCashValue">$1,500</span>
+      </button>
+
+      <button onclick="openGarageModal()" class="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow transition" title="Upgrade Garage">
+        <i class="fa-solid fa-gears"></i>
+        <span class="hidden lg:inline">Garage</span>
+      </button>
+
+      <button onclick="openCoopModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-600 flex items-center justify-center transition" title="Co-Op Yard">
+        <i class="fa-solid fa-users text-xs"></i>
+      </button>
+
+      <button onclick="cycleCameraView()" class="hidden sm:flex w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-600 items-center justify-center transition" title="Cycle Camera [V]">
+        <i class="fa-solid fa-video text-xs"></i>
+      </button>
+
+      <button onclick="cycleTimeOfDay()" class="hidden sm:flex w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 items-center justify-center transition" title="Cycle Time of Day [L]">
+        <i class="fa-solid fa-sun text-xs"></i>
+      </button>
+
+      <button onclick="toggleMusic()" class="hidden sm:flex w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-600 items-center justify-center transition" title="Toggle Biome Soundtrack [M]">
+        <i id="musicIcon" class="fa-solid fa-music text-xs"></i>
+      </button>
+
+      <button onclick="toggleSound()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-600 flex items-center justify-center transition" title="Toggle Sound">
+        <i id="soundIcon" class="fa-solid fa-volume-high text-xs"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Shared 7-World Picker Drawer (works seamlessly on both Desktop & Mobile Profiles) -->
+  <div id="drawerWorlds" class="hidden fixed top-12 left-1/2 -translate-x-1/2 w-80 max-w-[calc(100vw-16px)] hud-drawer rounded-2xl p-2.5 z-50 max-h-[72vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-2 px-1">
+      <span class="font-fredoka text-xs text-amber-400">7-World Campaign</span>
+      <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white text-xs p-1"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="worldListDrawer" class="space-y-1.5"></div>
+  </div>
+
+  <!-- ==================== GLOBAL TOAST BANNER ==================== -->
+  <div id="toastContainer" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1.5 w-max max-w-[92vw]"></div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="relative flex-1 w-full overflow-hidden">
+
+    <!-- MODE 1: 3D TAKE-APART WORKSHOP -->
+    <section id="workshopView" class="absolute inset-0 flex flex-col w-full h-full hidden">
+      <div id="workshopCanvasWrap" class="relative w-full h-[74%] bg-slate-900 overflow-hidden cursor-grab active:cursor-grabbing">
+        <canvas id="workshopCanvas" class="w-full h-full"></canvas>
+
+        <div class="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
+          <div class="hud-pill px-3 py-1.5 rounded-xl flex items-center gap-2 pointer-events-auto">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span class="text-xs font-bold text-white">Pro 12 Assembly:</span>
+            <span id="workshopProgressText" class="font-mono-tech text-xs font-bold text-emerald-400">10 / 10 Parts</span>
+          </div>
+          <div class="hud-pill px-3 py-1 rounded-xl text-[11px] text-slate-300 max-w-xs">
+            Tap any 3D part or tray card to unbolt, lift off the hood to inspect the V8, and rebuild!
+          </div>
+        </div>
+
+        <div class="hidden sm:flex absolute top-3 right-3 flex-wrap justify-end gap-1.5 max-w-[55%]">
+          <button onclick="setWorkshopCamera('threeQuarter')" class="hud-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:text-amber-300">3/4 View</button>
+          <button onclick="setWorkshopCamera('side')" class="hud-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:text-amber-300">Side</button>
+          <button onclick="setWorkshopCamera('top')" class="hud-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:text-amber-300">Top</button>
+          <button onclick="setWorkshopCamera('v8')" class="hud-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-amber-300 border-amber-400/40">V8 Zoom</button>
+          <button onclick="toggleHoodPart()" class="hud-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-300 border-emerald-400/40">Lift Hood</button>
+        </div>
+
+        <div class="absolute bottom-3 left-3 flex items-center gap-2">
+          <button id="btnToolScrew" onclick="selectWorkshopTool('screw')" class="hud-pill px-2.5 py-1.5 rounded-xl flex items-center gap-2 border-2 border-emerald-400 bg-emerald-500/20 text-white font-bold text-xs shadow-lg">
+            <span class="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center"><i class="fa-solid fa-screwdriver"></i></span>
+            <div class="text-left leading-tight hidden sm:block"><div>Green Cross</div><div class="text-[10px] text-emerald-300 font-normal">Captive (+) Bolts</div></div>
+          </button>
+          <button id="btnToolWrench" onclick="selectWorkshopTool('wrench')" class="hud-pill px-2.5 py-1.5 rounded-xl flex items-center gap-2 border border-slate-600 text-slate-300 font-bold text-xs shadow-lg">
+            <span class="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center"><i class="fa-solid fa-wrench"></i></span>
+            <div class="text-left leading-tight hidden sm:block"><div>Orange 16mm</div><div class="text-[10px] text-orange-300 font-normal">Hex Lug Nuts</div></div>
+          </button>
+        </div>
+
+        <div class="absolute bottom-3 right-3 flex items-center gap-1 sm:gap-1.5">
+          <button onclick="takeApartAll()" class="game-btn px-2 sm:px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200"><i class="fa-solid fa-burst mr-1 text-orange-400"></i><span class="hidden sm:inline">Take </span>Apart</button>
+          <button onclick="buildAllParts()" class="game-btn game-btn-blue px-2 sm:px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Build<span class="hidden sm:inline"> All</span></button>
+          <button onclick="setGameMode('drive')" class="game-btn game-btn-yellow px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold"><i class="fa-solid fa-road mr-1"></i>Drive</button>
+        </div>
+      </div>
+
+      <div class="w-full h-[26%] bg-slate-950 border-t border-slate-700/80 px-3 py-2 flex flex-col justify-between overflow-hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1 shrink-0">
+          <span class="font-bold text-slate-200"><i class="fa-solid fa-toolbox text-amber-400 mr-1.5"></i>Pro 12 Workbench Parts Tray</span>
+          <span class="hidden sm:inline">Drag 3D view to orbit · Scroll to zoom</span>
+        </div>
+        <div id="workshopPartsTray" class="flex-1 grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2 overflow-y-auto pb-1"></div>
+      </div>
+    </section>
+
+    <!-- MODE 2: MULTI-WORLD 3D CONSTRUCTION SANDBOX -->
+    <section id="driveView" class="absolute inset-0 w-full h-full bg-sky-900">
+      <canvas id="driveCanvas" class="w-full h-full"></canvas>
+
+      <!-- Desktop Collapsible Pill HUD (100% Untouched on Desktop; hidden on Mobile Profile) -->
+      <div id="desktopDriveTopHud" class="desktop-only-ui absolute top-2 left-2 right-2 z-20 flex flex-wrap items-start justify-between gap-1.5 pointer-events-none">
+        <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto max-w-[82%]">
+          <!-- 1. Contract Pill -->
+          <div class="relative">
+            <button id="pillContract" onclick="toggleHudDrawer('drawerContract')" class="hud-pill px-2.5 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-white">
+              <i class="fa-solid fa-clipboard-check text-amber-400"></i>
+              <span id="pillContractLabel" class="max-w-[130px] sm:max-w-none truncate">1. Highway 114 · 0%</span>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+            </button>
+          </div>
+
+          <!-- 2. 1-Tap GPS Pill + Arrow Toggle -->
+          <div class="flex items-center gap-1">
+            <button id="pillGps" onclick="teleportToObjective()" class="hud-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[11px] sm:text-xs font-bold text-emerald-300 border-emerald-400/40" title="Tap to jump near your next step">
+              <i class="fa-solid fa-location-arrow text-emerald-400"></i>
+              <span id="pillGpsTask" class="hidden md:inline text-white max-w-[160px] truncate">Flatten Dirt</span>
+              <span id="pillGpsDist" class="font-mono-tech">0m</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold">GO</span>
+            </button>
+            <button id="btnToggleGpsArrow" onclick="toggleGpsArrow()" class="hud-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[11px] sm:text-xs font-bold text-emerald-300 border-emerald-400/40" title="Toggle 3D Guide Arrow [N]">
+              <i id="gpsArrowIcon" class="fa-solid fa-compass text-emerald-400"></i>
+              <span id="gpsArrowLabel" class="hidden sm:inline">Arrow</span>
+            </button>
+          </div>
+
+          <!-- 3. Cargo & Depots Pill -->
+          <div class="relative">
+            <button id="pillCargo" onclick="toggleHudDrawer('drawerCargo')" class="hud-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[11px] sm:text-xs font-bold text-white">
+              <i class="fa-solid fa-cubes-stacked text-sky-400"></i>
+              <span id="pillCargoLabel">0/2 Empty</span>
+            </button>
+            <div id="drawerCargo" class="hidden absolute top-10 left-0 w-72 hud-drawer rounded-2xl p-3 z-30 text-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-sky-300"><i class="fa-solid fa-industry mr-1.5"></i>Material Depots &amp; Lumber</span>
+                <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <div id="depotLegendList" class="space-y-1.5 text-[11px]"></div>
+              <p class="mt-2 text-[10px] text-slate-400">Drive into a depot or beside felled logs &amp; press <b>[C]</b> / <b>Load</b>. Press <b>[SPACE]</b> / <b>Dump</b> at a jobsite!</p>
+            </div>
+          </div>
+
+          <!-- 4. Speed / Safety Pill -->
+          <div class="relative">
+            <button id="pillSafety" onclick="toggleHudDrawer('drawerSafety')" class="hud-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[11px] sm:text-xs font-bold text-white">
+              <i class="fa-solid fa-gauge-high text-orange-400"></i>
+              <span id="pillSpeedVal" class="font-mono-tech">0 mph</span>
+              <span class="hidden sm:inline text-slate-500">|</span>
+              <i class="hidden sm:inline fa-solid fa-helmet-safety text-emerald-400"></i>
+              <span id="pillSafetyVal" class="hidden sm:inline font-mono-tech text-emerald-300">100%</span>
+            </button>
+            <div id="drawerSafety" class="hidden absolute top-10 left-0 w-64 hud-drawer rounded-2xl p-3 z-30 text-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-amber-400">Telemetry &amp; OSHA Safety</span>
+                <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <div class="space-y-1.5 text-[11px]">
+                <div class="flex justify-between"><span class="text-slate-400">Blueprints:</span><span id="statBp" class="font-mono-tech font-bold text-sky-300">2</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Mounds Flattened:</span><span id="statMounds" class="font-mono-tech font-bold text-amber-300">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Rocks Cleared:</span><span id="statRocks" class="font-mono-tech font-bold text-orange-300">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Trees Felled:</span><span id="statTrees" class="font-mono-tech font-bold text-emerald-300">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Felled Logs Ready:</span><span id="statTimberStock" class="font-mono-tech font-bold text-amber-200">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Worker Dives:</span><span id="statDodges" class="font-mono-tech font-bold text-emerald-400">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">OSHA Claims:</span><span id="statOsha" class="font-mono-tech font-bold text-red-400">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Tow Recoveries:</span><span id="statTows" class="font-mono-tech font-bold text-amber-400">0</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Active Gear:</span><span id="statGear" class="font-mono-tech font-bold text-sky-400">1st Gear</span></div>
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-slate-700 flex justify-between items-center text-[10px] text-slate-400">
+                <span>WASD · [P] Plow · [N] Arrow</span>
+                <button onclick="resetProgressConfirm()" class="text-red-400 hover:text-red-300 font-bold">Reset Save</button>
+              </div>
+            </div>
+          </div>
+          <!-- 5. Active Trailer Status Pill (visible whenever towing a trailer) -->
+          <button id="pillTrailerStatus" onclick="toggleTrailerDetach()" class="hidden hud-pill px-2.5 py-1.5 rounded-full items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-amber-300 border-amber-400/70 bg-amber-500/20 hover:bg-amber-500/30 transition shadow-lg" title="Click or press [T] to unhook trailer">
+            <i class="fa-solid fa-trailer text-amber-400"></i>
+            <span id="pillTrailerText">Towing Load</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-extrabold">Unhook [T]</span>
+          </button>
+        </div>
+
+        <!-- Right: Map Pill -->
+        <div class="relative pointer-events-auto">
+          <button id="pillMap" onclick="toggleHudDrawer('drawerMap')" class="hud-pill px-2.5 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-white">
+            <i class="fa-solid fa-map-location-dot text-sky-400"></i>
+            <span class="hidden sm:inline">Map</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shared Contracts & Map Drawers (accessible in both Desktop & Mobile Profiles) -->
+      <div id="drawerContract" class="hidden absolute top-12 left-2 w-72 sm:w-96 hud-drawer rounded-2xl p-3 z-40 max-h-[68vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <span id="drawerWorldTitle" class="font-fredoka text-sm text-amber-400">W1: Horizon Valley</span>
+            <div class="text-[10px] text-slate-400">Tap any contract to lock GPS onto it</div>
+          </div>
+          <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white text-xs p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="contractChecklist" class="flex flex-col gap-1.5 text-xs"></div>
+      </div>
+
+      <div id="drawerMap" class="hidden absolute top-12 right-2 hud-drawer rounded-2xl p-2 z-40">
+        <div class="flex items-center justify-between mb-1 px-1 text-[11px]">
+          <span class="font-bold text-sky-300">World Road &amp; Job Map</span>
+          <button onclick="closeAllHudDrawers()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <canvas id="minimapCanvas" width="210" height="240" class="rounded-xl border border-slate-700 bg-slate-900"></canvas>
+      </div>
+
+      <!-- Mobile Portrait Rotate / Fullscreen Nudge (auto-hides on Landscape & Desktop) -->
+      <div id="mobileRotateNudge" class="mobile-only-ui absolute top-2 right-2 z-25 items-center gap-1 hud-pill px-2.5 py-1 rounded-full border border-sky-400/50 text-[10px] font-bold text-sky-200 shadow-lg">
+        <button onclick="requestMobileLandscapeFullscreen()" class="flex items-center gap-1 hover:text-white">
+          <i class="fa-solid fa-mobile-screen-button fa-rotate-90 text-amber-400"></i>
+          <span>Rotate / Fullscreen</span>
+        </button>
+        <button onclick="dismissMobileRotateNudge()" class="ml-1 text-slate-400 hover:text-white px-0.5" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Contextual Proximity Action Prompt -->
+      <div id="contextPrompt" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+        <div class="hud-pill px-4 py-1.5 rounded-full border border-amber-400/70 text-xs font-bold text-amber-200 flex items-center gap-2 shadow-xl">
+          <i class="fa-solid fa-bolt text-amber-400"></i>
+          <span id="contextPromptText">Press [C] to Load</span>
+        </div>
+      </div>
+
+      <!-- MOBILE FLOATING LEFT-THUMB JOYSTICK CAPTURE ZONE (Lower-Left 45% Screen, Mobile Profile Only) -->
+      <div id="mobileFloatStickZone" class="mobile-only-block absolute bottom-0 left-0 w-[45%] h-[52%] z-15 touch-none pointer-events-auto">
+        <div id="mobileFloatStickRing" class="safe-bottom-left absolute w-28 h-28 rounded-full bg-slate-900/40 border-2 border-white/25 backdrop-blur-sm flex items-center justify-center opacity-50 transition-opacity duration-150 pointer-events-none">
+          <div class="absolute inset-3 rounded-full border border-dashed border-white/20 pointer-events-none"></div>
+          <div id="mobileFloatStickKnob" class="w-12 h-12 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white/75 shadow-lg flex items-center justify-center text-slate-950 pointer-events-none">
+            <i class="fa-solid fa-arrows-up-down-left-right text-sm"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE RIGHT-THUMB SMART ACTION CLUSTER (2 Big Primary Buttons + Compact Plow/Gear Pill, Safe-Area Ergonomics) -->
+      <div id="mobileActionCluster" class="mobile-only-ui safe-bottom-right absolute z-20 flex-col items-end gap-2 pointer-events-auto">
+        <!-- Secondary Compact Split Pill (Plow + Gear) -->
+        <div class="flex items-center rounded-full bg-slate-900/85 border border-white/20 backdrop-blur-md p-0.5 shadow-lg text-[11px] font-bold">
+          <button id="btnMobilePlow" onclick="togglePlow()" class="px-2.5 py-1 rounded-full text-slate-200 flex items-center gap-1 active:scale-95 transition">
+            <i class="fa-solid fa-snowplow text-amber-400"></i>
+            <span id="btnMobilePlowLabel">Plow: UP</span>
+          </button>
+          <span class="w-px h-4 bg-slate-700"></span>
+          <button id="btnMobileGear" onclick="cycleGear()" class="px-2.5 py-1 rounded-full text-sky-300 flex items-center gap-1 active:scale-95 transition">
+            <i class="fa-solid fa-gears"></i>
+            <span id="btnMobileGearLabel">1st</span>
+          </button>
+        </div>
+
+        <!-- 2 Large Thumb-Friendly Primary Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="btnMobileHornJet" class="game-btn px-4 h-14 min-w-[78px] rounded-2xl text-xs font-extrabold text-amber-300 flex flex-col items-center justify-center gap-0.5 shadow-xl touch-none">
+            <i id="mobileHornJetIcon" class="fa-solid fa-bullhorn text-base"></i>
+            <span id="mobileHornJetLabel" class="text-[10px] tracking-wide uppercase">Horn</span>
+          </button>
+          <button id="btnMobileSmartAction" onclick="triggerMobileSmartAction()" class="game-btn game-btn-blue px-4 h-14 min-w-[96px] rounded-2xl text-xs font-extrabold text-white flex flex-col items-center justify-center gap-0.5 shadow-xl touch-none">
+            <i id="mobileSmartIcon" class="fa-solid fa-bolt text-base"></i>
+            <span id="mobileSmartLabel" class="text-[11px] tracking-wide uppercase">LOAD</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DESKTOP Bottom Controls (100% Untouched on Desktop) -->
+      <div id="desktopBottomControls" class="desktop-only-ui absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between pointer-events-none">
+        <!-- Virtual Thumbstick -->
+        <div id="thumbstickBase" class="pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/65 border-2 border-white/20 backdrop-blur-md flex items-center justify-center shadow-2xl touch-none">
+          <div class="absolute inset-3 rounded-full border border-dashed border-white/15 pointer-events-none"></div>
+          <div id="thumbstickKnob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white/70 shadow-lg flex items-center justify-center text-slate-950 pointer-events-none">
+            <i class="fa-solid fa-arrows-up-down-left-right text-sm"></i>
+          </div>
+        </div>
+
+        <!-- Ergonomic Right-Thumb Action Cluster -->
+        <div class="pointer-events-auto flex flex-col items-end gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <button id="btnDetachTrailer" onclick="toggleTrailerDetach()" class="hidden game-btn game-btn-orange px-2.5 sm:px-3 py-2 rounded-xl text-xs font-extrabold items-center gap-1 shadow-lg ring-2 ring-amber-300/70">
+              <i class="fa-solid fa-link-slash"></i>Unhook <span class="hidden sm:inline">Trailer</span> <span class="opacity-85">[T]</span>
+            </button>
+            <button id="btnJetBoost" onclick="triggerJetBoost()" class="hidden game-btn game-btn-red px-2.5 py-2 rounded-xl text-xs font-extrabold items-center gap-1">
+              <i class="fa-solid fa-fire-flame-curved"></i> JET
+            </button>
+            <button onclick="triggerAirHorn()" class="game-btn px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold text-amber-300">
+              <i class="fa-solid fa-bullhorn mr-1"></i>Horn <span class="hidden sm:inline opacity-60">[H]</span>
+            </button>
+            <button onclick="cycleGear()" class="game-btn px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold text-sky-300">
+              <i class="fa-solid fa-gears mr-1"></i><span id="btnGearLabel">1st</span> <span class="hidden sm:inline opacity-60">[G]</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPlow" onclick="togglePlow()" class="game-btn px-2.5 sm:px-3 py-2.5 rounded-xl text-xs font-bold text-slate-200">
+              <i class="fa-solid fa-snowplow mr-1 text-amber-400"></i>Plow: <span id="btnPlowLabel">UP</span>
+            </button>
+            <button onclick="actionLoadCargo()" class="game-btn game-btn-blue px-3 sm:px-3.5 py-2.5 rounded-xl text-xs font-extrabold">
+              <i class="fa-solid fa-bolt mr-1"></i>Load <span class="hidden sm:inline opacity-75">[C]</span>
+            </button>
+            <button onclick="actionDumpCargo()" class="game-btn game-btn-orange px-3 sm:px-3.5 py-2.5 rounded-xl text-xs font-extrabold">
+              <i class="fa-solid fa-truck-ramp-box mr-1"></i>Dump <span class="hidden sm:inline opacity-75">[SPC]</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== UPGRADE GARAGE MODAL ==================== -->
+  <div id="garageModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-5xl h-[90vh] bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-800/90 border-b border-slate-700 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-lg shadow"><i class="fa-solid fa-gears"></i></span>
+          <div>
+            <h2 class="font-fredoka text-base sm:text-xl text-white leading-tight">BIG TRUCK Upgrade Garage</h2>
+            <p class="text-[11px] text-slate-400">Hover or tap any BigPort upgrade to pop it onto your live 3D Forever Truck!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 font-mono-tech font-bold text-xs">
+            <i class="fa-solid fa-scroll mr-1"></i><span id="garageBpValue">2 BP</span>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-mono-tech font-bold text-xs sm:text-sm">
+            <i class="fa-solid fa-sack-dollar text-amber-400 mr-1.5"></i><span id="garageCashValue">$1,500</span>
+          </div>
+          <button onclick="closeGarageModal()" class="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div class="relative w-full md:w-5/12 h-52 md:h-full bg-slate-950 border-b md:border-b-0 md:border-r border-slate-700 shrink-0">
+          <canvas id="garageCanvas" class="w-full h-full"></canvas>
+          <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+            <span id="garagePreviewLabel" class="hud-pill px-3 py-1 rounded-full text-xs font-bold text-amber-300">Current Build</span>
+            <span class="hud-pill px-2.5 py-1 rounded-full text-[10px] text-slate-300"><i class="fa-solid fa-rotate mr-1 text-sky-400"></i>Live 3D</span>
+          </div>
+        </div>
+        <div id="garageCardsWrap" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CO-OP YARD MODAL ==================== -->
+  <div id="coopModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-800 border-b border-slate-700">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-users text-emerald-400"></i>
+          <h2 class="font-fredoka text-lg text-white">BIG TRUCK Co-Op Yard</h2>
+        </div>
+        <button onclick="closeCoopModal()" class="w-8 h-8 rounded-xl bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-300">Join 2–4 friends with a 4-letter Room Code! All players keep <b>100% shared Cash &amp; Blueprints</b>. Automatically runs in Solo mode if relay is offline.</p>
+        <input id="coopRoomInput" type="text" maxlength="4" placeholder="Room Code (e.g. TRUK)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-mono-tech uppercase tracking-widest focus:border-emerald-400 outline-none">
+        <button onclick="joinCoopRoom()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition">
+          <i class="fa-solid fa-plug mr-1.5"></i>Join Co-Op Room
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
